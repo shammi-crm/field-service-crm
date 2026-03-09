@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Junk Professionals",
-    "slug": "junk-professionals-crm",
+    "name": "Field Service CRM",
+    "slug": "field-service-crm",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "junkpro",
+    "scheme": "fieldservicecrm",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.junkprofessionals.crm",
+      "bundleIdentifier": "com.fieldservicecrm.app",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Required for clock in/out verification",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Track your location during work shifts",
@@ -19,7 +19,7 @@
       }
     },
     "android": {
-      "package": "com.junkprofessionals.crm",
+      "package": "com.fieldservicecrm.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#0F172A"
@@ -52,9 +52,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow Junk Professionals to use your location for clock in/out and tracking.",
-          "locationAlwaysPermission": "Allow Junk Professionals to track your location during work shifts.",
-          "locationWhenInUsePermission": "Allow Junk Professionals to use your location for clock in/out verification."
+          "locationAlwaysAndWhenInUsePermission": "Allow Field Service CRM to use your location for clock in/out and tracking.",
+          "locationAlwaysPermission": "Allow Field Service CRM to track your location during work shifts.",
+          "locationWhenInUsePermission": "Allow Field Service CRM to use your location for clock in/out verification."
         }
       ],
       [

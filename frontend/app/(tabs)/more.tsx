@@ -137,7 +137,7 @@ export default function MoreScreen() {
         </TouchableOpacity>
 
         <View style={styles.footer}>
-          <Text style={styles.version}>Junk Professionals CRM v1.0.0</Text>
+          <Text style={styles.version}>Field Service CRM v1.0.0</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

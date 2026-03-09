@@ -58,8 +58,8 @@ export default function LoginScreen() {
           <View style={styles.logoCircle}>
             <Ionicons name="cube" size={48} color="#10B981" />
           </View>
-          <Text style={styles.appName}>Junk Professionals</Text>
-          <Text style={styles.tagline}>Field Service CRM</Text>
+          <Text style={styles.appName}>Field Service CRM</Text>
+          <Text style={styles.tagline}>Workforce Management</Text>
         </View>
 
         <View style={styles.formContainer}>
@@ -129,7 +129,7 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Junk Professionals CRM</Text>
+          <Text style={styles.footerText}>Field Service CRM</Text>
           <Text style={styles.versionText}>Version 1.0.0</Text>
         </View>
       </ScrollView>

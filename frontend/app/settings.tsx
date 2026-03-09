@@ -95,7 +95,7 @@ export default function SettingsScreen() {
     try {
       await pushNotificationService.scheduleLocalNotification(
         'Test Notification',
-        'This is a test push notification from Junk Professionals CRM',
+        'This is a test push notification from Field Service CRM',
         { type: 'test' }
       );
       Alert.alert('Success', 'Test notification scheduled');
