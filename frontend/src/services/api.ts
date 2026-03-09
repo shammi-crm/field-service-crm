@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { storage } from '../utils/storage';
 
-const API_BASE_URL = 'https://crew-collab-logs.preview.emergentagent.com/api';
+const API_BASE_URL = 'https://crm-mobile-build.preview.emergentagent.com/api';
 
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,

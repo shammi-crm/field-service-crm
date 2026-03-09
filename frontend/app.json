@@ -15,7 +15,11 @@
         "NSLocationWhenInUseUsageDescription": "Required for clock in/out verification",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Track your location during work shifts",
         "NSLocationAlwaysUsageDescription": "Track your location during work shifts",
-        "UIBackgroundModes": ["location", "fetch", "remote-notification"]
+        "UIBackgroundModes": [
+          "location",
+          "fetch",
+          "remote-notification"
+        ]
       }
     },
     "android": {
@@ -63,7 +67,8 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#10B981"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true
