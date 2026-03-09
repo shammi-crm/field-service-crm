@@ -42,6 +42,7 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (login_id: string, password: string) =>
     api.post('/auth/login', { login_id, password }),
+  register: (data: any) => api.post('/auth/register', data),
   getMe: () => api.get('/auth/me'),
 };
 
@@ -69,6 +70,7 @@ export const trucksAPI = {
 // Users APIs
 export const usersAPI = {
   getAllForSelection: () => api.get('/users/all-for-selection'),
+  getEmployees: () => api.get('/users/employees'),
   updateProfile: (data: any) => api.patch('/users/profile', data),
   changePassword: (data: any) => api.post('/users/change-password', data),
   getNotificationSettings: () => api.get('/users/settings/notifications'),
@@ -90,11 +92,53 @@ export const scheduleAPI = {
   getMySchedule: () => api.get('/schedules/my-schedule'),
 };
 
-// Tasks APIs
+// Tasks APIs - Enhanced with full CRUD and acknowledgment
 export const tasksAPI = {
+  // Get all tasks (filtered by role)
   getAll: () => api.get('/tasks'),
+  
+  // Get single task with full details
+  getById: (id: string) => api.get(`/tasks/${id}`),
+  
+  // Create a new task (managers only)
+  create: (data: {
+    title: string;
+    description?: string;
+    priority?: string;
+    due_date?: string;
+    assigned_to?: string[];
+    assign_to_all?: boolean;
+    media_urls?: string[];
+    requires_acknowledgment?: boolean;
+    requires_signature?: boolean;
+  }) => api.post('/tasks', data),
+  
+  // Update task
   update: (id: string, data: any) => api.patch(`/tasks/${id}`, data),
-  acknowledge: (id: string) => api.patch(`/tasks/${id}/acknowledge`),
+  
+  // Acknowledge task with signature
+  acknowledge: (id: string, data?: { signature_confirmed?: boolean }) => 
+    api.patch(`/tasks/${id}/acknowledge`, data || { signature_confirmed: true }),
+  
+  // Mark task as complete
+  complete: (id: string) => api.patch(`/tasks/${id}/complete`),
+  
+  // Get task status (managers only - who acknowledged, who completed)
+  getStatus: (id: string) => api.get(`/tasks/${id}/status`),
+  
+  // Delete task (managers only)
+  delete: (id: string) => api.delete(`/tasks/${id}`),
+};
+
+// Media APIs - For uploading images/videos
+export const mediaAPI = {
+  upload: (data: {
+    filename: string;
+    content_type: string;
+    data: string; // base64 encoded
+  }) => api.post('/media/upload', data),
+  
+  getUrl: (id: string) => `${API_BASE_URL}/media/${id}`,
 };
 
 // Tips APIs
