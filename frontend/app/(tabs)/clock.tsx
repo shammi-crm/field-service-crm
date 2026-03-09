@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { timeTrackingAPI, geofenceAPI } from '@/src/services/api';
+import { offlineSyncManager } from '@/src/services/offlineSync';
+import { useOfflineStore } from '@/src/store/offlineStore';
 
 interface Shift {
   id: string;
@@ -29,6 +31,7 @@ export default function ClockScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [locationStatus, setLocationStatus] = useState<string>('');
   const [isInGeofence, setIsInGeofence] = useState<boolean | null>(null);
+  const { isOnline } = useOfflineStore();
 
   const fetchData = async () => {
     try {
@@ -99,10 +102,27 @@ export default function ClockScreen() {
     }
 
     try {
-      const response = await timeTrackingAPI.clockIn(location);
-      setActiveShift(response.data?.shift || response.data);
-      Alert.alert('Success', 'You have clocked in successfully!');
-      fetchData();
+      if (isOnline) {
+        const response = await timeTrackingAPI.clockIn(location);
+        setActiveShift(response.data?.shift || response.data);
+        Alert.alert('Success', 'You have clocked in successfully!');
+        fetchData();
+      } else {
+        // Queue for offline sync
+        await offlineSyncManager.queueAction({
+          type: 'clock_in',
+          endpoint: '/time-tracking/clock-in',
+          method: 'POST',
+          data: { location },
+        });
+        // Show pending state
+        setActiveShift({
+          id: `offline_${Date.now()}`,
+          clock_in_time: new Date().toISOString(),
+          location: { lat: location.lat, lng: location.lng },
+        });
+        Alert.alert('Offline', 'Clock-in saved. Will sync when online.');
+      }
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Failed to clock in';
       Alert.alert('Error', message);
@@ -121,10 +141,22 @@ export default function ClockScreen() {
     }
 
     try {
-      await timeTrackingAPI.clockOut(location);
-      setActiveShift(null);
-      Alert.alert('Success', 'You have clocked out successfully!');
-      fetchData();
+      if (isOnline) {
+        await timeTrackingAPI.clockOut(location);
+        setActiveShift(null);
+        Alert.alert('Success', 'You have clocked out successfully!');
+        fetchData();
+      } else {
+        // Queue for offline sync
+        await offlineSyncManager.queueAction({
+          type: 'clock_out',
+          endpoint: '/time-tracking/clock-out',
+          method: 'POST',
+          data: { location },
+        });
+        setActiveShift(null);
+        Alert.alert('Offline', 'Clock-out saved. Will sync when online.');
+      }
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Failed to clock out';
       Alert.alert('Error', message);

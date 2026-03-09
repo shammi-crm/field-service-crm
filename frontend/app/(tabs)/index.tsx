@@ -12,7 +12,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAuthStore } from '@/src/store/authStore';
+import { useOfflineStore } from '@/src/store/offlineStore';
 import { reportsAPI, timeTrackingAPI, notificationsAPI } from '@/src/services/api';
+import { OfflineStatusBar } from '@/src/components/OfflineStatus';
+import { offlineSyncManager } from '@/src/services/offlineSync';
 
 interface DashboardData {
   todayJobs?: number;
@@ -23,6 +26,7 @@ interface DashboardData {
 
 export default function DashboardScreen() {
   const { user, logout } = useAuthStore();
+  const { refreshState } = useOfflineStore();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [dashboardData, setDashboardData] = useState<DashboardData>({});
   const [activeShift, setActiveShift] = useState<any>(null);
@@ -98,6 +102,7 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <OfflineStatusBar />
       <ScrollView
         style={styles.scrollView}
         refreshControl={
