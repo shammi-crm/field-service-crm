@@ -1,4 +1,4 @@
-package com.fieldservicecrm.app
+package com.serviceflow
 
 import android.app.Application
 import android.content.res.Configuration

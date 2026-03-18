@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "FieldServiceCRM.app"
-               BlueprintName = "FieldServiceCRM"
-               ReferencedContainer = "container:FieldServiceCRM.xcodeproj">
+               BuildableName = "ServiceFlow.app"
+               BlueprintName = "ServiceFlow"
+               ReferencedContainer = "container:ServiceFlow.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "FieldServiceCRMTests.xctest"
-               BlueprintName = "FieldServiceCRMTests"
-               ReferencedContainer = "container:FieldServiceCRM.xcodeproj">
+               BuildableName = "ServiceFlowTests.xctest"
+               BlueprintName = "ServiceFlowTests"
+               ReferencedContainer = "container:ServiceFlow.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "FieldServiceCRM.app"
-            BlueprintName = "FieldServiceCRM"
-            ReferencedContainer = "container:FieldServiceCRM.xcodeproj">
+            BuildableName = "ServiceFlow.app"
+            BlueprintName = "ServiceFlow"
+            ReferencedContainer = "container:ServiceFlow.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "FieldServiceCRM.app"
-            BlueprintName = "FieldServiceCRM"
-            ReferencedContainer = "container:FieldServiceCRM.xcodeproj">
+            BuildableName = "ServiceFlow.app"
+            BlueprintName = "ServiceFlow"
+            ReferencedContainer = "container:ServiceFlow.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
