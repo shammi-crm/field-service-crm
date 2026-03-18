@@ -6,6 +6,7 @@ export interface User {
   id: string;
   email: string;
   username?: string;
+  name: string;
   first_name?: string;
   last_name?: string;
   full_name?: string;
@@ -13,6 +14,9 @@ export interface User {
   employee_id?: string;
   phone?: string;
   avatar?: string;
+  is_active?: boolean;
+  service_area_ids?: string[];
+  service_areas?: string[];
 }
 
 interface AuthState {
@@ -39,9 +43,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const response = await authAPI.login(login_id, password);
       const { token, user } = response.data;
-      
+
       await storage.setItem('auth_token', token);
-      
+
       set({
         user,
         token,

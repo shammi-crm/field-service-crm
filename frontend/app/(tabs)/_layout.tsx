@@ -9,7 +9,7 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: '#10B981',
+        tabBarActiveTintColor: '#3B82F6',
         tabBarInactiveTintColor: '#64748B',
         tabBarLabelStyle: styles.tabBarLabel,
       }}

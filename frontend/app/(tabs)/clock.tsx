@@ -13,14 +13,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { timeTrackingAPI, geofenceAPI } from '@/src/services/api';
-import { offlineSyncManager } from '@/src/services/offlineSync';
-import { useOfflineStore } from '@/src/store/offlineStore';
 
 interface Shift {
   id: string;
-  clock_in_time: string;
-  clock_out_time?: string;
-  location?: { lat: number; lng: number };
+  clock_in: string;
+  clock_out?: string;
+  clock_in_location?: { lat: number; lng: number };
+  clock_out_location?: { lat: number; lng: number };
+  total_hours?: number;
+  approval_status?: string;
+  clock_in_inside_geofence?: boolean;
+  clock_out_inside_geofence?: boolean;
+  employee_name?: string;
 }
 
 export default function ClockScreen() {
@@ -31,7 +35,6 @@ export default function ClockScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [locationStatus, setLocationStatus] = useState<string>('');
   const [isInGeofence, setIsInGeofence] = useState<boolean | null>(null);
-  const { isOnline } = useOfflineStore();
 
   const fetchData = async () => {
     try {
@@ -41,10 +44,16 @@ export default function ClockScreen() {
       ]);
 
       if (shiftRes.status === 'fulfilled') {
-        setActiveShift(shiftRes.value.data?.shift || null);
+        // v2 returns shift directly or null
+        const data = shiftRes.value.data;
+        setActiveShift(data && data !== null && data.id ? data : null);
       }
       if (shiftsRes.status === 'fulfilled') {
-        setRecentShifts(shiftsRes.value.data?.shifts || []);
+        // v2 returns array directly
+        const shifts = Array.isArray(shiftsRes.value.data)
+          ? shiftsRes.value.data
+          : shiftsRes.value.data?.shifts || [];
+        setRecentShifts(shifts);
       }
     } catch (error) {
       console.log('Error fetching shift data:', error);
@@ -102,27 +111,10 @@ export default function ClockScreen() {
     }
 
     try {
-      if (isOnline) {
-        const response = await timeTrackingAPI.clockIn(location);
-        setActiveShift(response.data?.shift || response.data);
-        Alert.alert('Success', 'You have clocked in successfully!');
-        fetchData();
-      } else {
-        // Queue for offline sync
-        await offlineSyncManager.queueAction({
-          type: 'clock_in',
-          endpoint: '/time-tracking/clock-in',
-          method: 'POST',
-          data: { location },
-        });
-        // Show pending state
-        setActiveShift({
-          id: `offline_${Date.now()}`,
-          clock_in_time: new Date().toISOString(),
-          location: { lat: location.lat, lng: location.lng },
-        });
-        Alert.alert('Offline', 'Clock-in saved. Will sync when online.');
-      }
+      const response = await timeTrackingAPI.clockIn(location);
+      setActiveShift(response.data?.shift || response.data);
+      Alert.alert('Success', 'You have clocked in successfully!');
+      fetchData();
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Failed to clock in';
       Alert.alert('Error', message);
@@ -141,22 +133,10 @@ export default function ClockScreen() {
     }
 
     try {
-      if (isOnline) {
-        await timeTrackingAPI.clockOut(location);
-        setActiveShift(null);
-        Alert.alert('Success', 'You have clocked out successfully!');
-        fetchData();
-      } else {
-        // Queue for offline sync
-        await offlineSyncManager.queueAction({
-          type: 'clock_out',
-          endpoint: '/time-tracking/clock-out',
-          method: 'POST',
-          data: { location },
-        });
-        setActiveShift(null);
-        Alert.alert('Offline', 'Clock-out saved. Will sync when online.');
-      }
+      await timeTrackingAPI.clockOut(location);
+      setActiveShift(null);
+      Alert.alert('Success', 'You have clocked out successfully!');
+      fetchData();
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Failed to clock out';
       Alert.alert('Error', message);
@@ -203,11 +183,26 @@ export default function ClockScreen() {
     return `${hours}h ${minutes}m`;
   };
 
+  const getApprovalBadge = (status?: string) => {
+    if (!status) return null;
+    const colors: Record<string, { bg: string; text: string }> = {
+      approved: { bg: '#065F4620', text: '#10B981' },
+      pending: { bg: '#F59E0B20', text: '#F59E0B' },
+      rejected: { bg: '#EF444420', text: '#EF4444' },
+    };
+    const c = colors[status] || colors.pending;
+    return (
+      <View style={[styles.approvalBadge, { backgroundColor: c.bg }]}>
+        <Text style={[styles.approvalText, { color: c.text }]}>{status}</Text>
+      </View>
+    );
+  };
+
   if (isLoading) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#10B981" />
+          <ActivityIndicator size="large" color="#3B82F6" />
         </View>
       </SafeAreaView>
     );
@@ -221,7 +216,7 @@ export default function ClockScreen() {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={onRefresh}
-            tintColor="#10B981"
+            tintColor="#3B82F6"
           />
         }
       >
@@ -249,13 +244,13 @@ export default function ClockScreen() {
               <View style={styles.shiftDetailRow}>
                 <Ionicons name="time-outline" size={20} color="#64748B" />
                 <Text style={styles.shiftDetailText}>
-                  Started: {formatTime(activeShift.clock_in_time)}
+                  Started: {formatTime(activeShift.clock_in)}
                 </Text>
               </View>
               <View style={styles.shiftDetailRow}>
                 <Ionicons name="hourglass-outline" size={20} color="#64748B" />
                 <Text style={styles.shiftDetailText}>
-                  Duration: {calculateDuration(activeShift.clock_in_time)}
+                  Duration: {calculateDuration(activeShift.clock_in)}
                 </Text>
               </View>
             </View>
@@ -288,7 +283,7 @@ export default function ClockScreen() {
           <TouchableOpacity
             style={[
               styles.clockButton,
-              { backgroundColor: activeShift ? '#EF4444' : '#10B981' },
+              { backgroundColor: activeShift ? '#EF4444' : '#3B82F6' },
             ]}
             onPress={activeShift ? handleClockOut : handleClockIn}
             disabled={isClocking}
@@ -309,9 +304,9 @@ export default function ClockScreen() {
             )}
           </TouchableOpacity>
 
-          {locationStatus && (
+          {locationStatus ? (
             <Text style={styles.locationStatus}>{locationStatus}</Text>
-          )}
+          ) : null}
         </View>
 
         {/* Recent Shifts */}
@@ -323,18 +318,21 @@ export default function ClockScreen() {
               <Text style={styles.emptyText}>No recent shifts</Text>
             </View>
           ) : (
-            recentShifts.slice(0, 10).map((shift, index) => (
+            recentShifts.slice(0, 15).map((shift, index) => (
               <View key={shift.id || index} style={styles.shiftItem}>
                 <View style={styles.shiftItemLeft}>
-                  <Text style={styles.shiftDate}>{formatDate(shift.clock_in_time)}</Text>
+                  <Text style={styles.shiftDate}>{formatDate(shift.clock_in)}</Text>
                   <Text style={styles.shiftTime}>
-                    {formatTime(shift.clock_in_time)} -{' '}
-                    {shift.clock_out_time ? formatTime(shift.clock_out_time) : 'Active'}
+                    {formatTime(shift.clock_in)} -{' '}
+                    {shift.clock_out ? formatTime(shift.clock_out) : 'Active'}
                   </Text>
                 </View>
                 <View style={styles.shiftItemRight}>
+                  {getApprovalBadge(shift.approval_status)}
                   <Text style={styles.shiftDuration}>
-                    {calculateDuration(shift.clock_in_time, shift.clock_out_time)}
+                    {shift.total_hours != null
+                      ? `${shift.total_hours.toFixed(1)}h`
+                      : calculateDuration(shift.clock_in, shift.clock_out)}
                   </Text>
                 </View>
               </View>
@@ -488,10 +486,21 @@ const styles = StyleSheet.create({
   },
   shiftItemRight: {
     alignItems: 'flex-end',
+    gap: 4,
   },
   shiftDuration: {
-    color: '#10B981',
+    color: '#3B82F6',
     fontSize: 16,
     fontWeight: '600',
+  },
+  approvalBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  approvalText: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'capitalize',
   },
 });

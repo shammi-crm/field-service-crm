@@ -12,23 +12,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAuthStore } from '@/src/store/authStore';
-import { useOfflineStore } from '@/src/store/offlineStore';
 import { reportsAPI, timeTrackingAPI, notificationsAPI } from '@/src/services/api';
-import { OfflineStatusBar } from '@/src/components/OfflineStatus';
-import { offlineSyncManager } from '@/src/services/offlineSync';
 
-interface DashboardData {
-  todayJobs?: number;
-  weeklyRevenue?: number;
-  activeTrucks?: number;
-  completedTasks?: number;
+interface OverviewData {
+  today?: { shifts?: number; active_shifts?: number; scheduled_jobs?: number };
+  pending?: { approvals?: number; tasks?: number };
+  week?: { total_hours?: number; shifts_approved?: number };
+  active?: { trips?: number };
 }
 
 export default function DashboardScreen() {
   const { user, logout } = useAuthStore();
-  const { refreshState } = useOfflineStore();
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [dashboardData, setDashboardData] = useState<DashboardData>({});
+  const [overview, setOverview] = useState<OverviewData>({});
   const [activeShift, setActiveShift] = useState<any>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,10 +38,12 @@ export default function DashboardScreen() {
       ]);
 
       if (overviewRes.status === 'fulfilled') {
-        setDashboardData(overviewRes.value.data || {});
+        setOverview(overviewRes.value.data || {});
       }
       if (shiftRes.status === 'fulfilled') {
-        setActiveShift(shiftRes.value.data);
+        // v2 API returns shift directly or null
+        const shiftData = shiftRes.value.data;
+        setActiveShift(shiftData && shiftData !== null ? shiftData : null);
       }
       if (notifRes.status === 'fulfilled') {
         setUnreadCount(notifRes.value.data?.count || 0);
@@ -72,6 +70,13 @@ export default function DashboardScreen() {
     router.replace('/');
   };
 
+  const getUserDisplayName = () => {
+    if (user?.name) return user.name.split(' ')[0];
+    if (user?.full_name) return user.full_name.split(' ')[0];
+    if (user?.username) return user.username;
+    return 'User';
+  };
+
   const quickActions = [
     { icon: 'time', label: 'Clock In/Out', route: '/(tabs)/clock', color: '#3B82F6' },
     { icon: 'cash', label: 'Daily Revenue', route: '/(tabs)/revenue', color: '#10B981' },
@@ -82,9 +87,11 @@ export default function DashboardScreen() {
   const getRoleLabel = (role: string) => {
     const labels: Record<string, string> = {
       employee: 'Field Worker',
+      field_worker: 'Field Worker',
       supervisor: 'Supervisor',
       field_supervisor: 'Field Supervisor',
       field_manager: 'Field Manager',
+      operations_manager: 'Operations Manager',
       admin: 'Administrator',
     };
     return labels[role] || role;
@@ -94,7 +101,7 @@ export default function DashboardScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#10B981" />
+          <ActivityIndicator size="large" color="#3B82F6" />
         </View>
       </SafeAreaView>
     );
@@ -102,21 +109,20 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <OfflineStatusBar />
       <ScrollView
         style={styles.scrollView}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={onRefresh}
-            tintColor="#10B981"
+            tintColor="#3B82F6"
           />
         }
       >
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Hello, {user?.first_name || (user as any)?.name?.split(' ')[0] || user?.username || 'User'}!</Text>
+            <Text style={styles.greeting}>Hello, {getUserDisplayName()}!</Text>
             <Text style={styles.roleText}>{getRoleLabel(user?.role || '')}</Text>
           </View>
           <View style={styles.headerRight}>
@@ -131,23 +137,25 @@ export default function DashboardScreen() {
                 </View>
               )}
             </TouchableOpacity>
-            <TouchableOpacity style={styles.avatarBtn} onPress={handleLogout}>
-              <Ionicons name="person-circle" size={36} color="#10B981" />
+            <TouchableOpacity style={styles.avatarBtn} onPress={() => router.push('/profile')}>
+              <View style={styles.avatarCircle}>
+                <Text style={styles.avatarText}>
+                  {(user?.name || user?.full_name || user?.username || 'U').charAt(0).toUpperCase()}
+                </Text>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Active Shift Banner */}
         {activeShift && (
-          <View style={styles.shiftBanner}>
+          <TouchableOpacity style={styles.shiftBanner} onPress={() => router.push('/(tabs)/clock')}>
             <View style={styles.shiftInfo}>
               <View style={styles.shiftDot} />
               <Text style={styles.shiftText}>Currently Clocked In</Text>
             </View>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/clock')}>
-              <Text style={styles.shiftLink}>View</Text>
-            </TouchableOpacity>
-          </View>
+            <Text style={styles.shiftLink}>View →</Text>
+          </TouchableOpacity>
         )}
 
         {/* Quick Actions */}
@@ -160,7 +168,7 @@ export default function DashboardScreen() {
                 style={styles.quickActionCard}
                 onPress={() => router.push(action.route as any)}
               >
-                <View style={[styles.quickActionIcon, { backgroundColor: action.color + '20' }]}>
+                <View style={[styles.quickActionIcon, { backgroundColor: action.color + '15' }]}>
                   <Ionicons name={action.icon as any} size={24} color={action.color} />
                 </View>
                 <Text style={styles.quickActionLabel}>{action.label}</Text>
@@ -169,29 +177,29 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* Stats Cards */}
+        {/* Stats Cards - Using v2 API structure */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Today's Overview</Text>
           <View style={styles.statsGrid}>
             <View style={styles.statCard}>
-              <Ionicons name="briefcase" size={24} color="#3B82F6" />
-              <Text style={styles.statValue}>{dashboardData.todayJobs || 0}</Text>
-              <Text style={styles.statLabel}>Jobs Today</Text>
+              <Ionicons name="people" size={22} color="#3B82F6" />
+              <Text style={styles.statValue}>{overview.today?.active_shifts || 0}</Text>
+              <Text style={styles.statLabel}>Active Shifts</Text>
             </View>
             <View style={styles.statCard}>
-              <Ionicons name="wallet" size={24} color="#10B981" />
-              <Text style={styles.statValue}>${dashboardData.weeklyRevenue || 0}</Text>
-              <Text style={styles.statLabel}>Weekly Revenue</Text>
+              <Ionicons name="clipboard" size={22} color="#F59E0B" />
+              <Text style={styles.statValue}>{overview.pending?.tasks || 0}</Text>
+              <Text style={styles.statLabel}>Pending Tasks</Text>
             </View>
             <View style={styles.statCard}>
-              <Ionicons name="car" size={24} color="#F59E0B" />
-              <Text style={styles.statValue}>{dashboardData.activeTrucks || 0}</Text>
-              <Text style={styles.statLabel}>Active Trucks</Text>
+              <Ionicons name="checkmark-done" size={22} color="#10B981" />
+              <Text style={styles.statValue}>{overview.pending?.approvals || 0}</Text>
+              <Text style={styles.statLabel}>Approvals</Text>
             </View>
             <View style={styles.statCard}>
-              <Ionicons name="checkmark-done" size={24} color="#8B5CF6" />
-              <Text style={styles.statValue}>{dashboardData.completedTasks || 0}</Text>
-              <Text style={styles.statLabel}>Tasks Done</Text>
+              <Ionicons name="navigate" size={22} color="#8B5CF6" />
+              <Text style={styles.statValue}>{overview.active?.trips || 0}</Text>
+              <Text style={styles.statLabel}>Active Trips</Text>
             </View>
           </View>
         </View>
@@ -205,11 +213,11 @@ export default function DashboardScreen() {
               { icon: 'school', label: 'Training', route: '/training' },
               { icon: 'chatbubbles', label: 'Messages', route: '/chat' },
               { icon: 'airplane', label: 'Time Off', route: '/timeoff' },
-              { icon: 'settings', label: 'Settings', route: '/profile' },
+              { icon: 'person-circle', label: 'Profile', route: '/profile' },
             ].map((item, index) => (
               <TouchableOpacity
                 key={index}
-                style={styles.menuItem}
+                style={[styles.menuItem, index === 4 && { borderBottomWidth: 0 }]}
                 onPress={() => router.push(item.route as any)}
               >
                 <View style={styles.menuItemLeft}>
@@ -221,6 +229,8 @@ export default function DashboardScreen() {
             ))}
           </View>
         </View>
+
+        <View style={{ height: 20 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -282,7 +292,20 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   avatarBtn: {
-    padding: 4,
+    padding: 2,
+  },
+  avatarCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#3B82F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
   shiftBanner: {
     flexDirection: 'row',
@@ -317,6 +340,7 @@ const styles = StyleSheet.create({
   section: {
     padding: 20,
     paddingTop: 0,
+    marginTop: 8,
   },
   sectionTitle: {
     fontSize: 18,
@@ -332,14 +356,14 @@ const styles = StyleSheet.create({
   quickActionCard: {
     width: '48%',
     backgroundColor: '#1E293B',
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 14,
+    padding: 18,
     alignItems: 'center',
   },
   quickActionIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -357,12 +381,12 @@ const styles = StyleSheet.create({
   statCard: {
     width: '48%',
     backgroundColor: '#1E293B',
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 14,
+    padding: 18,
     alignItems: 'center',
   },
   statValue: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: 'bold',
     color: '#FFFFFF',
     marginTop: 8,
@@ -374,7 +398,7 @@ const styles = StyleSheet.create({
   },
   menuList: {
     backgroundColor: '#1E293B',
-    borderRadius: 12,
+    borderRadius: 14,
     overflow: 'hidden',
   },
   menuItem: {

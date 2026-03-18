@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Field Service CRM",
-    "slug": "field-service-crm",
+    "name": "ServiceFlow",
+    "slug": "serviceflow",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "fieldservicecrm",
+    "scheme": "serviceflow",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.fieldservicecrm.app",
+      "bundleIdentifier": "com.serviceflow.app",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Required for clock in/out verification",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Track your location during work shifts",
@@ -23,7 +23,7 @@
       }
     },
     "android": {
-      "package": "com.fieldservicecrm.app",
+      "package": "com.serviceflow.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#0F172A"
@@ -56,9 +56,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow Field Service CRM to use your location for clock in/out and tracking.",
-          "locationAlwaysPermission": "Allow Field Service CRM to track your location during work shifts.",
-          "locationWhenInUsePermission": "Allow Field Service CRM to use your location for clock in/out verification."
+          "locationAlwaysAndWhenInUsePermission": "Allow ServiceFlow to use your location for clock in/out and tracking.",
+          "locationAlwaysPermission": "Allow ServiceFlow to track your location during work shifts.",
+          "locationWhenInUsePermission": "Allow ServiceFlow to use your location for clock in/out verification."
         }
       ],
       [

@@ -258,11 +258,11 @@ export default function MoreScreen() {
         <View style={styles.userCard}>
           <View style={styles.userAvatar}>
             <Text style={styles.userAvatarText}>
-              {user?.full_name?.charAt(0) || user?.username?.charAt(0) || 'U'}
+              {(user?.name || user?.full_name || user?.username || 'U').charAt(0)}
             </Text>
           </View>
           <View style={styles.userInfo}>
-            <Text style={styles.userName}>{user?.full_name || user?.username}</Text>
+            <Text style={styles.userName}>{user?.name || user?.full_name || user?.username}</Text>
             <Text style={styles.userRole}>{user?.role?.replace('_', ' ').toUpperCase()}</Text>
           </View>
         </View>
@@ -302,7 +302,7 @@ export default function MoreScreen() {
         </TouchableOpacity>
 
         {/* Version Info */}
-        <Text style={styles.versionText}>Field Service CRM v1.0.0</Text>
+        <Text style={styles.versionText}>ServiceFlow v1.0.0</Text>
       </ScrollView>
     </SafeAreaView>
   );

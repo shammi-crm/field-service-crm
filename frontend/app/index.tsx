@@ -54,69 +54,72 @@ export default function LoginScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.logoContainer}>
-          <View style={styles.logoCircle}>
-            <Ionicons name="cube" size={48} color="#10B981" />
+        <View style={styles.formCard}>
+          {/* Logo & Branding */}
+          <View style={styles.logoContainer}>
+            <View style={styles.logoIcon}>
+              <Ionicons name="flash" size={32} color="#FFFFFF" />
+            </View>
+            <Text style={styles.appName}>ServiceFlow</Text>
+            <Text style={styles.tagline}>Field Service Management</Text>
           </View>
-          <Text style={styles.appName}>Field Service CRM</Text>
-          <Text style={styles.tagline}>Workforce Management</Text>
-        </View>
-
-        <View style={styles.formContainer}>
-          <Text style={styles.title}>Sign In</Text>
-          <Text style={styles.subtitle}>Welcome back! Please sign in to continue.</Text>
 
           {error && (
             <View style={styles.errorContainer}>
-              <Ionicons name="alert-circle" size={20} color="#EF4444" />
+              <Ionicons name="alert-circle" size={18} color="#DC2626" />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
 
+          {/* Email/Username Input */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Email or Username</Text>
-            <View style={styles.inputWrapper}>
-              <Ionicons name="person-outline" size={20} color="#64748B" style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your email or username"
-                placeholderTextColor="#64748B"
-                value={loginId}
-                onChangeText={setLoginId}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="email-address"
-              />
-            </View>
+            <TextInput
+              style={styles.input}
+              placeholder="admin@example.com or username"
+              placeholderTextColor="#94A3B8"
+              value={loginId}
+              onChangeText={setLoginId}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+            />
           </View>
 
+          {/* Password Input */}
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.inputWrapper}>
-              <Ionicons name="lock-closed-outline" size={20} color="#64748B" style={styles.inputIcon} />
+            <View style={styles.passwordLabelRow}>
+              <Text style={styles.label}>Password</Text>
+              <TouchableOpacity>
+                <Text style={styles.forgotLink}>Forgot Password?</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.passwordWrapper}>
               <TextInput
-                style={styles.input}
+                style={styles.passwordInput}
                 placeholder="Enter your password"
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#94A3B8"
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
               />
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
-                style={styles.eyeIcon}
+                style={styles.eyeButton}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
-                  color="#64748B"
+                  color="#94A3B8"
                 />
               </TouchableOpacity>
             </View>
           </View>
 
+          {/* Sign In Button */}
           <TouchableOpacity
-            style={[styles.loginButton, isSubmitting && styles.loginButtonDisabled]}
+            style={[styles.loginButton, (isSubmitting || !loginId.trim() || !password.trim()) && styles.loginButtonDisabled]}
             onPress={handleLogin}
             disabled={isSubmitting || !loginId.trim() || !password.trim()}
           >
@@ -126,11 +129,6 @@ export default function LoginScreen() {
               <Text style={styles.loginButtonText}>Sign In</Text>
             )}
           </TouchableOpacity>
-        </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Field Service CRM</Text>
-          <Text style={styles.versionText}>Version 1.0.0</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -145,119 +143,123 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
+    padding: 20,
+  },
+  formCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 32,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 12,
   },
   logoContainer: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: 32,
   },
-  logoCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+  logoIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
     backgroundColor: '#1E293B',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
-    borderWidth: 2,
-    borderColor: '#10B981',
   },
   appName: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 4,
+    fontSize: 30,
+    fontWeight: '900',
+    color: '#0F172A',
+    letterSpacing: -0.5,
   },
   tagline: {
-    fontSize: 16,
-    color: '#64748B',
-  },
-  formContainer: {
-    backgroundColor: '#1E293B',
-    borderRadius: 16,
-    padding: 24,
-    marginBottom: 24,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 8,
-  },
-  subtitle: {
     fontSize: 14,
-    color: '#94A3B8',
-    marginBottom: 24,
+    color: '#64748B',
+    marginTop: 4,
   },
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#7F1D1D',
+    backgroundColor: '#FEF2F2',
     padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
+    borderRadius: 10,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#FECACA',
   },
   errorText: {
-    color: '#FCA5A5',
+    color: '#DC2626',
     marginLeft: 8,
     flex: 1,
+    fontSize: 14,
   },
   inputContainer: {
-    marginBottom: 16,
+    marginBottom: 18,
   },
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#E2E8F0',
+    color: '#334155',
     marginBottom: 8,
   },
-  inputWrapper: {
+  input: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 14,
+    fontSize: 16,
+    color: '#0F172A',
+  },
+  passwordLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  forgotLink: {
+    fontSize: 14,
+    color: '#2563EB',
+    fontWeight: '500',
+  },
+  passwordWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#E2E8F0',
   },
-  inputIcon: {
-    marginLeft: 16,
-  },
-  input: {
+  passwordInput: {
     flex: 1,
-    padding: 16,
-    paddingLeft: 12,
+    padding: 14,
     fontSize: 16,
-    color: '#FFFFFF',
+    color: '#0F172A',
   },
-  eyeIcon: {
-    padding: 16,
+  eyeButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 14,
   },
   loginButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#0F172A',
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
     marginTop: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
   loginButtonDisabled: {
-    backgroundColor: '#065F46',
-    opacity: 0.7,
+    opacity: 0.5,
   },
   loginButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
-  },
-  footer: {
-    alignItems: 'center',
-  },
-  footerText: {
-    color: '#64748B',
-    fontSize: 14,
-  },
-  versionText: {
-    color: '#475569',
-    fontSize: 12,
-    marginTop: 4,
+    fontWeight: '700',
   },
 });

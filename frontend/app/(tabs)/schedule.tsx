@@ -32,8 +32,12 @@ export default function ScheduleScreen() {
 
   const fetchSchedule = async () => {
     try {
-      const response = await scheduleAPI.getMySchedule();
-      setSchedule(response.data?.schedules || response.data || []);
+      const dateStr = selectedDate.toISOString().split('T')[0];
+      const response = await scheduleAPI.getMySchedule(dateStr);
+      const data = response.data;
+      // v2 API returns array directly or nested
+      const scheduleData = Array.isArray(data) ? data : data?.schedules || data?.shifts || [];
+      setSchedule(scheduleData);
     } catch (error) {
       console.log('Error fetching schedule:', error);
     } finally {
@@ -43,7 +47,7 @@ export default function ScheduleScreen() {
 
   useEffect(() => {
     fetchSchedule();
-  }, []);
+  }, [selectedDate]);
 
   const onRefresh = async () => {
     setIsRefreshing(true);

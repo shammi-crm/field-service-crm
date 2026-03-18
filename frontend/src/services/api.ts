@@ -31,8 +31,11 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401) {
-      await storage.removeItem('auth_token');
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      // Only clear token on actual auth failures, not permission denied
+      if (error.response?.status === 401) {
+        await storage.removeItem('auth_token');
+      }
     }
     return Promise.reject(error);
   }
@@ -89,61 +92,43 @@ export const dailyRevenueAPI = {
 
 // Schedule APIs
 export const scheduleAPI = {
-  getMySchedule: () => api.get('/schedules/my-schedule'),
+  getMySchedule: (date?: string) => {
+    const d = date || new Date().toISOString().split('T')[0];
+    return api.get(`/schedules/my-schedule?date=${d}`);
+  },
 };
 
-// Tasks APIs - Enhanced with full CRUD and acknowledgment
+// Tasks APIs
 export const tasksAPI = {
-  // Get all tasks (filtered by role)
   getAll: () => api.get('/tasks'),
-  
-  // Get single task with full details
   getById: (id: string) => api.get(`/tasks/${id}`),
-  
-  // Create a new task (managers only)
-  create: (data: {
-    title: string;
-    description?: string;
-    priority?: string;
-    due_date?: string;
-    assigned_to?: string[];
-    assign_to_all?: boolean;
-    media_urls?: string[];
-    requires_acknowledgment?: boolean;
-    requires_signature?: boolean;
-  }) => api.post('/tasks', data),
-  
-  // Update task
+  create: (data: any) => api.post('/tasks', data),
   update: (id: string, data: any) => api.patch(`/tasks/${id}`, data),
-  
-  // Acknowledge task with signature
-  acknowledge: (id: string, data?: { signature_confirmed?: boolean }) => 
+  acknowledge: (id: string, data?: any) =>
     api.patch(`/tasks/${id}/acknowledge`, data || { signature_confirmed: true }),
-  
-  // Mark task as complete
   complete: (id: string) => api.patch(`/tasks/${id}/complete`),
-  
-  // Get task status (managers only - who acknowledged, who completed)
   getStatus: (id: string) => api.get(`/tasks/${id}/status`),
-  
-  // Delete task (managers only)
   delete: (id: string) => api.delete(`/tasks/${id}`),
 };
 
-// Media APIs - For uploading images/videos
+// Media APIs
 export const mediaAPI = {
   upload: (data: {
     filename: string;
     content_type: string;
-    data: string; // base64 encoded
+    data: string;
   }) => api.post('/media/upload', data),
-  
   getUrl: (id: string) => `${API_BASE_URL}/media/${id}`,
 };
 
 // Tips APIs
 export const tipsAPI = {
-  getMyDashboard: () => api.get('/tips/my-tips-dashboard'),
+  getMyDashboard: (startDate?: string, endDate?: string) => {
+    const now = new Date();
+    const start = startDate || new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+    const end = endDate || now.toISOString().split('T')[0];
+    return api.get(`/tips/my-tips-dashboard?start_date=${start}&end_date=${end}`);
+  },
   getWeeklyReport: () => api.get('/tips/weekly-report'),
 };
 
@@ -170,6 +155,7 @@ export const reportsAPI = {
 // Availability APIs
 export const availabilityAPI = {
   getMy: () => api.get('/availability/my'),
+  update: (data: any) => api.put('/availability/my', data),
 };
 
 // Time Off APIs
