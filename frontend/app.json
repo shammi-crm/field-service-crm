@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.junkprofessionals.serviceflow",
+      "bundleIdentifier": "com.ankajsaini.serviceflow",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Required for clock in/out verification",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Track your location during work shifts",
@@ -23,7 +23,7 @@
       }
     },
     "android": {
-      "package": "com.junkprofessionals.serviceflow",
+      "package": "com.ankajsaini.serviceflow",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#0F172A"
