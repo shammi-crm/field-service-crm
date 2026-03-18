@@ -141,6 +141,7 @@ export const notificationsAPI = {
 
 // Live Tracking APIs
 export const liveTrackingAPI = {
+  getEmployees: () => api.get('/live-tracking/employees'),
   sendLocation: (data: { latitude: number; longitude: number; accuracy?: number; speed?: number }) =>
     api.post('/live-tracking/location', data),
   batchLocations: (locations: any[]) =>
@@ -150,6 +151,41 @@ export const liveTrackingAPI = {
 // Reports APIs
 export const reportsAPI = {
   getOverview: () => api.get('/reports/overview'),
+};
+
+// Users APIs (admin)
+export const adminUsersAPI = {
+  getAll: () => api.get('/users'),
+};
+
+// Geofences APIs
+export const geofencesAPI = {
+  getAll: () => api.get('/geofences'),
+  checkLocation: (lat: number, lng: number) =>
+    api.post('/geofences/check-location', { lat, lng }),
+};
+
+// Service Areas APIs
+export const serviceAreasAPI = {
+  getAll: () => api.get('/service-areas'),
+};
+
+// All entries (admin)
+export const adminRevenueAPI = {
+  getAllEntries: (status?: string) => {
+    const params = status ? `?status=${status}` : '';
+    return api.get(`/daily-revenue/all-entries${params}`);
+  },
+  approve: (id: string) => api.post(`/daily-revenue/${id}/approve`),
+  reject: (id: string) => api.post(`/daily-revenue/${id}/reject`),
+};
+
+// All shifts (admin)
+export const adminTimeTrackingAPI = {
+  getAllShifts: (status?: string) => {
+    const params = status ? `?approval_status=${status}` : '';
+    return api.get(`/time-tracking/all-shifts${params}`);
+  },
 };
 
 // Availability APIs
