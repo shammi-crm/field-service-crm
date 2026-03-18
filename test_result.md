@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: Build a React Native mobile app for "Junk Professionals" Field Service CRM that connects to an existing backend API at https://crm-mobile-build.preview.emergentagent.com/api
+user_problem_statement: Build a React Native mobile app for "Junk Professionals" Field Service CRM that connects to an existing backend API at https://field-tasks-hub.preview.emergentagent.com/api
 
 backend:
   - task: "Login API Integration"

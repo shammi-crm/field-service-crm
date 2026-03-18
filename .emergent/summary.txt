@@ -1,252 +1,186 @@
-<analysis>
-<original_problem_statement>
-The user wants to build a React Native mobile application for a Junk Professionals Field Service CRM. The backend is already complete, and the mobile agent's task is to build the UI and connect it to the existing API endpoints.
+**original_problem_statement:**
+The user initially requested help with a failing Android EAS build on their local Windows machine. The root cause was a missing . While troubleshooting this, the user also requested a major feature enhancement for the Tasks section of the app.
 
-**PRODUCT REQUIREMENTS (from MOBILE_APP_INSTRUCTIONS.md):**
-The application should be a comprehensive tool for field workers with the following core screens and features:
-- **Authentication:** Login screen using JWT.
-- **Dashboard:** Role-based overview and quick actions.
-- **Daily Revenue Entry:** A collaborative form for logging jobs, expenses, tips, etc.
-- **Clock In/Out:** Geofence-enabled time tracking.
-- **Schedule View:** Calendar-based view of assigned shifts.
-- **Tasks:** A list of assigned tasks with acknowledgment functionality.
-- **Tips Dashboard:** Reports on tips earned.
-- **Notifications:** In-app and push notifications.
-- **Live Location Tracking:** Background GPS tracking.
-- **Profile & Settings:** User profile management.
-- **Availability & Time Off:** Manage work availability and request time off.
-- **Chat/Messaging:** Real-time chat with file upload capabilities.
-- **Training Modules:** Access to training materials and quizzes.
-- **Offline Support:** Ability to perform key actions offline and sync later.
+**PRODUCT REQUIREMENTS (New Task Feature):**
+- **Task Creation (for Admin/Manager roles):**
+    - Create tasks assignable to a single employee, multiple selected employees, or all employees.
+    - Ability to attach reference videos and pictures to a task.
+- **Task Acknowledgment (for Employees):**
+    - Employees should see pending tasks on their home screen.
+    - The flow should be: View task (including media) -> Acknowledge -> Sign (checkbox confirmation is sufficient) -> Mark as complete.
+- **Admin Tracking:**
+    - A dashboard to view the status of tasks (who is pending, who has acknowledged/completed).
+- **Platform:**
+    - Task creation/management should be available in both the mobile app and a web admin panel.
+- **Media:**
+    - Support both uploading videos/images from the device and recording/taking them in-app.
 
-Initially, the user also requested to rebrand the app from Junk Professionals to Field Service CRM, which was completed.
-</original_problem_statement>
+The user also requested that the mobile app should contain all the same menu options and features as their web admin panel for high-authority roles (Admin, Operation Managers).
 
 **User's preferred language**: English
 
 **what currently exists?**
-A significant portion of the mobile app's foundation has been built using Expo Router. Key features are functional:
-- The app has been rebranded to Field Service CRM.
-- User authentication (Login/Logout) is working, using a cross-platform storage solution for tokens.
-- Functional screens connected to the backend API:
-    - **Dashboard:** Displays user info and overview stats.
-    - **Clock Screen:** Shows clock-in status.
-    - **Revenue Screen:** Displays daily revenue entries.
-    - **Schedule Screen:** Shows a weekly calendar view.
-- Scaffolding for advanced features like Push Notifications and Offline Sync has been created, including stores, services, and UI components.
-- The project is version-controlled on the user's GitHub repository: .
+The project is a React Native app with a FastAPI backend. The agent has performed the following:
+- **Backend:** A new, comprehensive  was created. It includes a full implementation for the enhanced Tasks feature with media uploads, user authentication, and stubs for numerous other CRM features.
+- **Frontend:**
+    - The app is now configured to connect to the user's preferred backend at .
+    - A new  screen was created to support the enhanced task flow, including image/video picking.
+    - New dependencies were added (, , ).
+    - An  directory with 10 placeholder screen files (, , etc.) was created to build out the admin dashboard.
+    - The  screen was updated to show a role-based menu, including links to the new admin screens.
 
 **Last working item**:
-- **Last item agent was working**: The agent was troubleshooting a failed Android EAS build. The user, who is non-technical, was running the build commands on their local Windows machine. After several failed attempts, the agent used env: load .env
-env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
-› It's recommended to commit all changes before proceeding in case you want to revert generated changes.
-- Clearing android
-✔ Cleared android code
-- Creating native directory (./android)
-✔ Created native directory
-- Updating package.json
-✔ Updated package.json
-- Running prebuild
-✖ Prebuild failed to debug locally and correctly identified the root cause of the failure.
-- **Reasoning**: The build process was failing because the  plugin requires an icon file for Android notifications, but the file was missing. The error message was: .
+- **Last item agent was working**: The agent was scaffolding the admin section in the mobile app to mirror the features of the web admin panel. It created an  directory and populated it with 10 empty placeholder files for different admin screens (e.g., , , ).
 - **Status**: IN PROGRESS
 - **Agent Testing Done**: N
-- **Which testing method agent to use?**: NA. The fix requires creating a file and having the user re-run the build process on their local machine.
+- **Which testing method agent to use?**: both
+    - **Backend:** The new  is extensive and completely untested. The  agent should be used to validate all the new Task, Media, and User endpoints.
+    - **Frontend:** Once the admin screens are built, use the  or manual testing with Expo Go to verify navigation and functionality.
+
 - **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: Android EAS Build Fails due to Missing Notification Icon (P0)**
--   **Issue 2: Incorrect Navigation on More Screen (P1)**
+- **Issue 1: Expo Go Connection Failure (P0)**
+- **Issue 2: Android Build Status is Unknown (P1)**
 
 **Issues Detail**:
--   **Issue 1**:
-    -   **Description**: The Android EAS build process (An Expo user account is required to proceed.
-
-Log in to EAS with email or username (exit and run eas login --help to see other login options)
-Input is required, but stdin is not readable. Failed to display prompt: Email or username) fails consistently. The env: load .env
+- **Issue 1**:
+    - **Description**: The user is unable to test the app using Expo Go. They are receiving a 404 error (), indicating the ngrok tunnel is offline or their Expo Go app has a cached, invalid URL.
+    - **Attempted fixes**: The agent restarted the expo server multiple times and instructed the user to clear the Expo Go app's cache and data. The issue persists.
+    - **Next debug checklist**:
+        1. Instruct the user to restart their phone.
+        2. Instruct the user to ensure their computer and phone are on the exact same WiFi network (not a guest network vs. main network).
+        3. In the agent's environment, stop the expo server (expo: ERROR (not running)).
+        4. Delete the  and  directories from .
+        5. Restart the server with expo: started.
+        6. Have the user run env: load .env
 env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
-- Creating native directories (./ios and ./android)
-✔ Created native directories | reusing /android
-- Updating package.json
-✔ Updated package.json | no changes
-- Running prebuild
-✖ Prebuild failed command revealed the error is caused by a missing notification icon file at , which is referenced in the  configuration for .
-    -   **Attempted fixes**: The agent tried running  and  builds, both of which failed with an Unknown error. The successful debugging step was running env: load .env
-env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
-- Creating native directories (./ios and ./android)
-✔ Created native directories | reusing /android, /ios
-- Updating package.json
-✔ Updated package.json | no changes
-- Running prebuild
-✖ Prebuild failed.
-    -   **Next debug checklist**:
-        1.  Create a placeholder image file named . A simple 96x96px transparent PNG will suffice.
-        2.  Use the  tool to place this new file at .
-        3.  Push the new file and any related changes to the user's GitHub repository ().
-        4.  Clearly instruct the user to run  in their project directory on their local machine to sync the fix.
-        5.  Instruct the user to run the build command again: An Expo user account is required to proceed.
+Starting project at /app/frontend
+Fast resolver is enabled.
+Starting Metro Bundler from  on their local machine and scan the new QR code.
+    - **Why fix this issue and what will be achieved with the fix?**: This is a critical blocker for user testing and feedback. Fixing it will allow the user to see changes in near real-time.
+    - **Status**: IN PROGRESS
+    - **Is recurring issue?**: Y
+    - **Should Test frontend/backend/both after fix?**: Frontend.
+    - **Blocked on other issue**: None.
 
-Log in to EAS with email or username (exit and run eas login --help to see other login options)
-Input is required, but stdin is not readable. Failed to display prompt: Email or username.
-    -   **Why fix this issue and what will be achieved with the fix?**: This is a critical blocker. Fixing it will allow the user to successfully build an  file, install the app on their Android device, and perform real-world testing.
-    -   **Status**: IN PROGRESS
-    -   **Is recurring issue?**: N
-    -   **Should Test frontend/backend/both after fix?**: The user will perform the test by running the build.
-    -   **Blocked on other issue**: None.
-
--   **Issue 2**:
-    -   **Description**: On the More tab, tapping the Settings list item incorrectly navigates the user to the Profile screen.
-    -   **Attempted fixes**: None. The issue was discovered during testing but not addressed.
-    -   **Next debug checklist**:
-        1.  View the file .
-        2.  Locate the  or  component for the Settings item.
-        3.  Check the  handler. It likely contains  or a similar incorrect path.
-        4.  Use the  tool to change the handler to .
-    -   **Why fix this issue and what will be achieved with the fix?**: This fix will correct the navigation flow and allow users to access the Settings screen, which contains controls for notifications and offline sync.
-    -   **Status**: NOT STARTED
-    -   **Is recurring issue?**: N
-    -   **Should Test frontend/backend/both after fix?**: Frontend. A screenshot after the fix showing the correct navigation would be sufficient.
-    -   **Blocked on other issue**: None.
+- **Issue 2**:
+    - **Description**: The user's last successful action was queuing an Android build. The final status of this build is unknown, but a previous build failed with a  error. It's likely the queued build also failed. The user needs a working APK to test on a physical device.
+    - **Attempted fixes**: The agent guided the user through many steps to fix underlying build issues (moving project out of OneDrive, adding missing icons, fixing git repo structure). A new build was queued.
+    - **Next debug checklist**:
+        1. Ask the user to check the build status at the last known URL: .
+        2. If it failed, check the logs, specifically the Prepare project or Run gradlew steps.
+        3. If it succeeded, the user can download the APK from that link.
+        4. A new build will be required anyway after the admin features are implemented.
+    - **Why fix this issue and what will be achieved with the fix?**: This provides the user with a distributable app file for real-world testing.
+    - **Status**: USER VERIFICATION PENDING
+    - **Is recurring issue?**: Y
+    - **Should Test frontend/backend/both after fix?**: NA.
+    - **Blocked on other issue**: None.
 
 **In progress Task List**:
-There are no partially completed tasks. The current focus is on resolving the build issue.
+- **Task 1: Implement Admin Dashboard Screens (P0)**
+
+**Task Detail**:
+- **Task 1**:
+    - **Where to resume**: The placeholder files in  are empty. The next step is to build out the UI and API logic for each screen, starting with  and .
+    - **What will be achieved with this?**: This will fulfill the user's request to have the mobile app's functionality match the web admin panel for high-authority users.
+    - **Status**: IN PROGRESS
+    - **Should Test frontend/backend/both after fix?**: Both.
+    - **Blocked on something**: Expo Go connection issue (Issue 1) is blocking rapid testing.
 
 **Upcoming and Future Tasks**
-**Upcoming Tasks (P1):**
-*   **Complete Core Features:**
-    *   **Tasks Screen**: Implement API calls (, ) and UI for .
-    *   **Profile/Settings Screen**: Fully implement profile updates () and settings management in  and .
-    *   **Time Off & Availability**: Implement UI and API calls for  (, ).
-*   **Full Push Notification Integration**: The scaffolding exists. Need to implement token registration with the backend and handling of received notifications.
-*   **Full Offline Sync Integration**: The scaffolding exists. Need to wrap more API calls (e.g., revenue entry, task updates) with the offline manager logic.
-
-**Future Tasks (P2):**
-*   **Background Location Tracking**: Implement  for background tracking and posting data to . This will require careful handling of permissions and background task management.
-*   **Chat/Messaging**: Build the chat interface in  using APIs for rooms and messages.
-*   **Training Modules**: Implement the UI and logic for training modules and quizzes in .
+- **Implement remaining Admin Screens (P1)**: Complete the UI and logic for , , , , , .
+- **Refine Tasks Screen (P1)**: The  file was created, but needs to be fully tested. Implement the record in-app functionality for video/images.
+- **Implement Home Screen Pending Task Notification (P2)**: Add a component to the main dashboard  that shows a summary of pending tasks for the logged-in user.
+- **Complete original PRD features (P2)**: Implement Chat, Training Modules, and full Offline Sync capabilities.
 
 **Completed work in this session**
--   **App Rebranding**: Renamed the app from Junk Professionals to Field Service CRM across all relevant files (, , UI components).
--   **Authentication Flow**: Implemented login screen and authentication logic using  and a custom cross-platform storage abstraction () to handle differences between native and web.
--   **Core Screens Implemented**:
-    -   : Dashboard with data from .
-    -   : Clock-in/out screen with status from .
-    -   : Daily revenue list view, with a fix to handle the  object from the API.
-    -   : Schedule view with data from .
--   **Push/Offline Scaffolding**: Created services, stores, and hooks for push notifications and offline data synchronization.
--   **User Build Support**: Provided extensive, step-by-step guidance to a non-technical user for setting up a local build environment on Windows, including installing Node.js/Git, using PowerShell, connecting to GitHub, and troubleshooting multiple errors.
+- **Build Troubleshooting**: Successfully diagnosed and guided a non-technical user to fix multiple, complex local build issues, including missing icon files, monorepo structure problems, and file corruption due to OneDrive.
+- **Project Restructuring**: Guided the user to move the project to a clean directory () and correctly initialize a local git repository inside the  folder.
+- **Backend Overhaul**: Replaced the entire  with a new version that includes a complete, enhanced Tasks API (creation, assignment, media, acknowledgment, status) and stubs for many other admin functions.
+- **Frontend Scaffolding**:
+    - Created a new  screen with UI for media picking.
+    - Scaffolding for a full admin dashboard was created under .
+    - The More screen () was updated with a role-based menu to show admin-only options.
+- **Backend Connection**: Updated the mobile app's API client to connect to the user's preferred backend URL: .
 
 **Earlier issues found/mentioned but not fixed**
--   **Issue 1: Incorrect Navigation on More Screen**
-    -   **Debug checklist**: See Issues Detail section above.
-    -   **Why to solve this issue and what will be achieved with this?**: To ensure users can access the Settings screen.
-    -   **Should Test frontend/backend/both after fix**: Frontend.
-    -   **Is recurring issue?**: N
+- The primary unresolved issue is the **Expo Go connection failure (Issue 1)**, which is preventing the user from previewing the app.
 
 **Known issue recurrence from previous fork**
--   None.
+- None.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Frontend**: React Native with Expo (SDK 54), TypeScript
--   **Routing**: Expo Router (file-based)
--   **State Management**: Zustand for global state (auth, offline status).
--   **API Client**: Axios with interceptors for JWT authentication.
--   **Build/Deployment**: EAS (Expo Application Services) for building native binaries.
--   **Storage**: A custom abstraction layer () manages  on native and  (AsyncStorage) on web.
+- **Frontend**: React Native, Expo, Expo Router, TypeScript, Zustand, Axios.
+- **Backend**: FastAPI, Python, MongoDB.
+- **Build/Deployment**: EAS (Expo Application Services).
+- **New Libraries**: , , .
+- **Debugging**: Extensive remote guidance for a user's local Windows PowerShell environment.
 
 **key DB schema**
-- The agent does not interact with the DB directly. It consumes FastAPI endpoints. Key data structures observed from API responses include , , , , etc.
+The new  implies the existence of new/updated MongoDB collections:
+- **tasks**: { , , , , , , , , etc. }
+- **media**: { , , ,  }
+- **users**: { , , , , etc. }
 
 **changes in tech stack**
-- None.
+- No fundamental changes, but significant expansion of the backend logic and addition of new frontend dependencies for media handling.
 
 **All files of reference**
--   **/app/frontend/app.json**: Critical for app configuration, including the  plugin setup that caused the build failure.
--   **/app/frontend/eas.json**: Defines build profiles (, , ).
--   **/app/frontend/assets/images/notification-icon.png**: **This file is missing and is the cause of the current build blocker.**
--   **/app/frontend/app/(tabs)/more.tsx**: Contains the navigation bug.
--   **/app/frontend/src/lib/storage.ts**: Important custom abstraction for handling cross-platform storage.
--   **User's local PowerShell transcript**: Contains the full history of the user's build attempts and the final error message.
-
-**Areas that need refactoring**:
--   None at this time. The code quality is reasonable for the current stage.
-
-**key api endpoints**
--   
--   
--   
--   
--   
--   
+- : **Completely overwritten.** Contains all new backend logic.
+- : **Completely overwritten.** Contains the new UI for the enhanced tasks feature.
+- : **Completely overwritten.** Contains all the new API function calls.
+- : **Completely overwritten.** Now contains role-based logic to display an admin menu.
+- : **New directory** containing 10 new, empty screen files for the admin dashboard.
 
 **Critical Info for New Agent**
--   **The primary immediate task is to fix the user's local Android build.** The user is non-technical and performing steps on their Windows machine.
--   **The root cause is a missing file**: .
--   **The fix must be pushed to the user's GitHub repo**: . You cannot fix this in the workspace alone; you must commit and push the new icon file.
--   **You must provide clear, simple instructions for the user**: , then re-run the An Expo user account is required to proceed.
+- **User Environment:** The user is non-technical and building on a local Windows machine. All instructions for local commands MUST be for **PowerShell** and use the path . The project was moved out of OneDrive to prevent file corruption issues.
+- **Primary Blocker:** The user cannot preview the app on their phone via Expo Go (Issue #1). Resolving this is the highest priority to enable testing and get feedback.
+- **Main Task:** The immediate development task is to build out the UI and logic for the admin screens located in .
+- **Backend Context:** The  file has been completely replaced with a much more feature-rich version. It is largely untested. The app is now pointing to .
+- **Builds:** The Android build process is fragile. A new APK build will be needed after the admin features are implemented. Be prepared to guide the user through this process again. iOS builds are not possible as the user does not have a paid Apple Developer account.
 
-Log in to EAS with email or username (exit and run eas login --help to see other login options)
-Input is required, but stdin is not readable. Failed to display prompt: Email or username command.
--   **iOS builds are not possible at this time.** The user does not have a paid Apple Developer account. Do not suggest any iOS-related build steps until the user confirms they have enrolled and been approved.
-
-**documents created in this job**
--   None.
+**documents and test reports created in this job**
+- None.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  env: load .env
-env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
-› It's recommended to commit all changes before proceeding in case you want to revert generated changes.
-- Clearing android
-✔ Cleared android code
-- Creating native directory (./android)
-✔ Created native directory
-- Updating package.json
-✔ Updated package.json | no changes
-- Running prebuild
-✖ Prebuild failed - User ran the command as instructed.
-2.   - User pasted the critical error message.
-3.   - User pasted the error from a previous failed build.
-4.   - User pasted the status from the EAS dashboard.
-5.  An Expo user account is required to proceed.
-
-Log in to EAS with email or username (exit and run eas login --help to see other login options)
-Input is required, but stdin is not readable. Failed to display prompt: Email or username - User pasted the command they ran.
-6.   - User pasted the result of the failed preview build.
-7.  v20.20.0 - User ran a command to check their node version.
-8.   - User pasted the prompt from the EAS build process.
-9.  An Expo user account is required to proceed.
-
-Log in to EAS with email or username (exit and run eas login --help to see other login options)
-Input is required, but stdin is not readable. Failed to display prompt: Email or username - User ran the command to start the Android build.
-10.  - User pasted the error indicating they do not have a paid Apple Developer account.
+1.  **User:** Requests that the mobile app has all the same features as the web admin panel for high-authority users.
+2.  **User:** Confirms they want to connect to the  backend because it's from a new forked session.
+3.  **User:** Asks if the mobile app and web app share the same backend.
+4.  **User:** Mentions a URL () and says the app should connect to Field Service CRM, not another one.
+5.  **User:** Asks how to start a new Emergent chat (Full Stack, Mobile, etc.) to work on the backend.
+6.  **User:** Asks for Option A to copy the  code by starting a new chat and pulling from GitHub.
+7.  **User:** Asks for Option B from the agent's proposed backend code snippets.
+8.  **User:** Asks if they can make changes to the ended Training Hub 228 fork session.
+9.  **User:** Confirms they want all features from the web admin in the mobile app.
+10. **User:** Says  is the app they are connected to.
 
 **Project Health Check:**
--   **Broken**:
-    -   Android EAS builds are failing.
-    -   iOS EAS builds are blocked (user lacks Apple Developer account).
-    -   Navigation to the Settings screen is broken.
--   **Mocked**:
-    -   None. The app is connected to a live backend.
+- **Broken**:
+    - Live preview via Expo Go is not working for the user.
+    - Android builds are unstable and their current status is unknown.
+- **Mocked**:
+    - The 10 new admin screens are just empty placeholder files.
 
 **3rd Party Integrations**
--   **Expo Application Services (EAS)**: Used for cloud builds of the native application.
--   **GitHub**: Used for version control and as the source for the user's local project files.
+- **Expo Application Services (EAS)**: For cloud builds.
+- **GitHub**: For version control ().
+- **SendGrid, Twilio, Google Maps**: Integrated on the backend, as reported by the  endpoint.
 
 **Testing status**
--   **Testing agent used**: No.
--   **Troubleshoot agent used**: No.
--   **Test files created**: None.
--   **Known regressions**: None.
+- **Testing agent used after significant changes**: NO. A full backend and frontend overhaul was performed without running any automated tests.
+- **Troubleshoot agent used after agent stuck in loop**: NO. The agent spent a very long time debugging the user's local build environment.
+- **Test files created**: None.
+- **Known regressions**: Unknown, due to lack of testing after major changes.
 
 **Credentials to test flow:**
--   **Employee**:  / 
--   **Admin**:  / 
+- Credentials are for the backend at . The agent does not have them. The user must use their own credentials for that system to log in.
 
 **What agent forgot to execute**
--   The agent did not create the  file after identifying it as the cause of the build failure.
--   The agent did not fix the bug where the Settings button on the More screen navigates to the wrong page.
-
-</analysis>
+- The agent did not test the new backend or frontend code it wrote for the Tasks feature.
+- The agent did not install the new dependencies it added (, , ) via a tool call, which will likely cause the next build/run to fail. This is a critical oversight.
+- The agent did not verify the user could successfully connect to Expo Go before moving on to feature development.

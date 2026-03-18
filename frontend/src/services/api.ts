@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { storage } from '../utils/storage';
 
-const API_BASE_URL = 'https://task-mgmt-platform.preview.emergentagent.com/api';
+const API_BASE_URL = 'https://field-tasks-hub.preview.emergentagent.com/api';
 
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,

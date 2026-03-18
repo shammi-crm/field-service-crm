@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,11 +11,198 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAuthStore } from '@/src/store/authStore';
+import { storage } from '@/src/utils/storage';
+
+interface MenuItem {
+  id: string;
+  title: string;
+  subtitle?: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  route: string;
+  color: string;
+  adminOnly?: boolean;
+  managerOnly?: boolean;
+}
 
 export default function MoreScreen() {
   const { user, logout } = useAuthStore();
+  
+  const isAdmin = user?.role === 'admin';
+  const isManager = ['admin', 'supervisor', 'field_supervisor', 'field_manager', 'operations_manager'].includes(user?.role || '');
 
-  const handleLogout = () => {
+  // Menu sections based on role
+  const adminMenuItems: MenuItem[] = [
+    {
+      id: 'users',
+      title: 'User Management',
+      subtitle: 'Add, edit, manage employees',
+      icon: 'people',
+      route: '/admin/users',
+      color: '#3B82F6',
+      adminOnly: true,
+    },
+    {
+      id: 'all-tasks',
+      title: 'All Tasks',
+      subtitle: 'View & manage all tasks',
+      icon: 'clipboard',
+      route: '/admin/all-tasks',
+      color: '#8B5CF6',
+      managerOnly: true,
+    },
+    {
+      id: 'schedules-manage',
+      title: 'Schedule Management',
+      subtitle: 'Create & assign schedules',
+      icon: 'calendar',
+      route: '/admin/schedules',
+      color: '#10B981',
+      managerOnly: true,
+    },
+    {
+      id: 'time-tracking-all',
+      title: 'Time Tracking',
+      subtitle: 'View all employee hours',
+      icon: 'time',
+      route: '/admin/time-tracking',
+      color: '#F59E0B',
+      managerOnly: true,
+    },
+    {
+      id: 'revenue-all',
+      title: 'Revenue Reports',
+      subtitle: 'All daily revenue entries',
+      icon: 'cash',
+      route: '/admin/revenue',
+      color: '#10B981',
+      managerOnly: true,
+    },
+    {
+      id: 'reports',
+      title: 'Reports & Analytics',
+      subtitle: 'Dashboard & insights',
+      icon: 'bar-chart',
+      route: '/admin/reports',
+      color: '#EC4899',
+      managerOnly: true,
+    },
+    {
+      id: 'geofences',
+      title: 'Geofence Management',
+      subtitle: 'Manage work zones',
+      icon: 'location',
+      route: '/admin/geofences',
+      color: '#6366F1',
+      adminOnly: true,
+    },
+    {
+      id: 'trucks',
+      title: 'Fleet Management',
+      subtitle: 'Manage trucks & vehicles',
+      icon: 'car',
+      route: '/admin/trucks',
+      color: '#14B8A6',
+      adminOnly: true,
+    },
+    {
+      id: 'announcements',
+      title: 'Announcements',
+      subtitle: 'Send notifications to all',
+      icon: 'megaphone',
+      route: '/admin/announcements',
+      color: '#F97316',
+      managerOnly: true,
+    },
+    {
+      id: 'time-off-requests',
+      title: 'Time Off Requests',
+      subtitle: 'Approve/deny requests',
+      icon: 'calendar-outline',
+      route: '/admin/time-off-requests',
+      color: '#EF4444',
+      managerOnly: true,
+    },
+  ];
+
+  const employeeMenuItems: MenuItem[] = [
+    {
+      id: 'tasks',
+      title: 'My Tasks',
+      subtitle: 'View assigned tasks',
+      icon: 'checkbox',
+      route: '/tasks',
+      color: '#8B5CF6',
+    },
+    {
+      id: 'tips',
+      title: 'Tips Dashboard',
+      subtitle: 'View your tips',
+      icon: 'wallet',
+      route: '/tips',
+      color: '#10B981',
+    },
+    {
+      id: 'availability',
+      title: 'Availability',
+      subtitle: 'Set your availability',
+      icon: 'time-outline',
+      route: '/availability',
+      color: '#3B82F6',
+    },
+    {
+      id: 'timeoff',
+      title: 'Time Off',
+      subtitle: 'Request time off',
+      icon: 'airplane',
+      route: '/timeoff',
+      color: '#F59E0B',
+    },
+    {
+      id: 'training',
+      title: 'Training',
+      subtitle: 'Training modules & quizzes',
+      icon: 'school',
+      route: '/training',
+      color: '#EC4899',
+    },
+    {
+      id: 'chat',
+      title: 'Messages',
+      subtitle: 'Team chat',
+      icon: 'chatbubbles',
+      route: '/chat',
+      color: '#6366F1',
+    },
+    {
+      id: 'notifications',
+      title: 'Notifications',
+      subtitle: 'View all notifications',
+      icon: 'notifications',
+      route: '/notifications',
+      color: '#EF4444',
+    },
+  ];
+
+  const settingsMenuItems: MenuItem[] = [
+    {
+      id: 'profile',
+      title: 'Profile',
+      subtitle: 'Edit your profile',
+      icon: 'person-circle',
+      route: '/profile',
+      color: '#64748B',
+    },
+    {
+      id: 'settings',
+      title: 'Settings',
+      subtitle: 'App settings',
+      icon: 'settings',
+      route: '/settings',
+      color: '#64748B',
+    },
+  ];
+
+  const handleLogout = async () => {
     Alert.alert(
       'Logout',
       'Are you sure you want to logout?',
@@ -25,7 +212,8 @@ export default function MoreScreen() {
           text: 'Logout',
           style: 'destructive',
           onPress: async () => {
-            await logout();
+            await storage.removeItem('auth_token');
+            logout();
             router.replace('/');
           },
         },
@@ -33,112 +221,88 @@ export default function MoreScreen() {
     );
   };
 
-  const menuSections = [
-    {
-      title: 'Work',
-      items: [
-        { icon: 'checkmark-circle', label: 'Tasks', route: '/tasks', color: '#F59E0B' },
-        { icon: 'receipt', label: 'My Tips', route: '/tips', color: '#10B981' },
-        { icon: 'chatbubbles', label: 'Messages', route: '/chat', color: '#3B82F6' },
-      ],
-    },
-    {
-      title: 'Learning',
-      items: [
-        { icon: 'school', label: 'Training', route: '/training', color: '#8B5CF6' },
-      ],
-    },
-    {
-      title: 'Time Management',
-      items: [
-        { icon: 'calendar', label: 'Availability', route: '/availability', color: '#EC4899' },
-        { icon: 'airplane', label: 'Time Off', route: '/timeoff', color: '#06B6D4' },
-      ],
-    },
-    {
-      title: 'Account',
-      items: [
-        { icon: 'person', label: 'Profile', route: '/profile', color: '#64748B' },
-        { icon: 'notifications', label: 'Notifications', route: '/notifications', color: '#EF4444' },
-        { icon: 'settings', label: 'Settings', route: '/settings', color: '#94A3B8' },
-      ],
-    },
-  ];
+  const renderMenuItem = (item: MenuItem) => (
+    <TouchableOpacity
+      key={item.id}
+      style={styles.menuItem}
+      onPress={() => router.push(item.route as any)}
+    >
+      <View style={[styles.menuIconContainer, { backgroundColor: item.color + '20' }]}>
+        <Ionicons name={item.icon} size={24} color={item.color} />
+      </View>
+      <View style={styles.menuTextContainer}>
+        <Text style={styles.menuTitle}>{item.title}</Text>
+        {item.subtitle && (
+          <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+        )}
+      </View>
+      <Ionicons name="chevron-forward" size={20} color="#64748B" />
+    </TouchableOpacity>
+  );
 
-  const getRoleLabel = (role: string) => {
-    const labels: Record<string, string> = {
-      employee: 'Field Worker',
-      supervisor: 'Supervisor',
-      field_supervisor: 'Field Supervisor',
-      field_manager: 'Field Manager',
-      admin: 'Administrator',
-    };
-    return labels[role] || role;
-  };
+  const filteredAdminItems = adminMenuItems.filter(item => {
+    if (item.adminOnly) return isAdmin;
+    if (item.managerOnly) return isManager;
+    return true;
+  });
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView style={styles.scrollView}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>More</Text>
         </View>
 
-        {/* User Card */}
-        <TouchableOpacity
-          style={styles.userCard}
-          onPress={() => router.push('/profile')}
-        >
-          <View style={styles.avatarContainer}>
-            <Ionicons name="person-circle" size={56} color="#10B981" />
+        {/* User Info Card */}
+        <View style={styles.userCard}>
+          <View style={styles.userAvatar}>
+            <Text style={styles.userAvatarText}>
+              {user?.full_name?.charAt(0) || user?.username?.charAt(0) || 'U'}
+            </Text>
           </View>
           <View style={styles.userInfo}>
-            <Text style={styles.userName}>
-              {user?.full_name || user?.first_name || user?.username || 'User'}
-            </Text>
-            <Text style={styles.userRole}>{getRoleLabel(user?.role || '')}</Text>
-            <Text style={styles.userEmail}>{user?.email}</Text>
+            <Text style={styles.userName}>{user?.full_name || user?.username}</Text>
+            <Text style={styles.userRole}>{user?.role?.replace('_', ' ').toUpperCase()}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={24} color="#64748B" />
-        </TouchableOpacity>
+        </View>
 
-        {/* Menu Sections */}
-        {menuSections.map((section, sectionIndex) => (
-          <View key={sectionIndex} style={styles.section}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
-            <View style={styles.menuList}>
-              {section.items.map((item, itemIndex) => (
-                <TouchableOpacity
-                  key={itemIndex}
-                  style={[
-                    styles.menuItem,
-                    itemIndex === section.items.length - 1 && styles.menuItemLast,
-                  ]}
-                  onPress={() => router.push(item.route as any)}
-                >
-                  <View style={styles.menuItemLeft}>
-                    <View
-                      style={[styles.iconContainer, { backgroundColor: item.color + '20' }]}
-                    >
-                      <Ionicons name={item.icon as any} size={20} color={item.color} />
-                    </View>
-                    <Text style={styles.menuItemLabel}>{item.label}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={20} color="#64748B" />
-                </TouchableOpacity>
-              ))}
+        {/* Admin/Manager Section */}
+        {isManager && filteredAdminItems.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>
+              {isAdmin ? 'Admin Panel' : 'Management'}
+            </Text>
+            <View style={styles.menuContainer}>
+              {filteredAdminItems.map(renderMenuItem)}
             </View>
           </View>
-        ))}
+        )}
+
+        {/* Employee Features */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Features</Text>
+          <View style={styles.menuContainer}>
+            {employeeMenuItems.map(renderMenuItem)}
+          </View>
+        </View>
+
+        {/* Settings */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account</Text>
+          <View style={styles.menuContainer}>
+            {settingsMenuItems.map(renderMenuItem)}
+          </View>
+        </View>
 
         {/* Logout Button */}
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={22} color="#EF4444" />
+          <Ionicons name="log-out-outline" size={24} color="#EF4444" />
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
 
-        <View style={styles.footer}>
-          <Text style={styles.version}>Field Service CRM v1.0.0</Text>
-        </View>
+        {/* Version Info */}
+        <Text style={styles.versionText}>Field Service CRM v1.0.0</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -165,97 +329,106 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#1E293B',
-    marginHorizontal: 20,
+    margin: 20,
+    marginTop: 10,
     padding: 16,
     borderRadius: 16,
-    marginBottom: 20,
   },
-  avatarContainer: {
-    marginRight: 12,
+  userAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#10B981',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  userAvatarText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
   },
   userInfo: {
+    marginLeft: 16,
     flex: 1,
   },
   userName: {
-    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '600',
+    color: '#FFFFFF',
   },
   userRole: {
+    fontSize: 13,
     color: '#10B981',
-    fontSize: 13,
     marginTop: 2,
-  },
-  userEmail: {
-    color: '#64748B',
-    fontSize: 13,
-    marginTop: 2,
+    fontWeight: '600',
   },
   section: {
-    paddingHorizontal: 20,
-    marginBottom: 20,
+    marginBottom: 24,
   },
   sectionTitle: {
-    color: '#64748B',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
+    color: '#64748B',
     textTransform: 'uppercase',
-    marginBottom: 10,
-    marginLeft: 4,
+    letterSpacing: 1,
+    paddingHorizontal: 20,
+    marginBottom: 12,
   },
-  menuList: {
+  menuContainer: {
     backgroundColor: '#1E293B',
-    borderRadius: 12,
+    marginHorizontal: 20,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   menuItem: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 14,
+    padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#334155',
   },
-  menuItemLast: {
-    borderBottomWidth: 0,
-  },
-  menuItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+  menuIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
   },
-  menuItemLabel: {
-    color: '#E2E8F0',
+  menuTextContainer: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  menuTitle: {
     fontSize: 16,
+    fontWeight: '500',
+    color: '#E2E8F0',
+  },
+  menuSubtitle: {
+    fontSize: 13,
+    color: '#64748B',
+    marginTop: 2,
   },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#7F1D1D',
+    backgroundColor: '#1E293B',
     marginHorizontal: 20,
+    marginTop: 10,
     padding: 16,
-    borderRadius: 12,
-    gap: 8,
+    borderRadius: 16,
+    gap: 10,
   },
   logoutText: {
-    color: '#FCA5A5',
     fontSize: 16,
     fontWeight: '600',
+    color: '#EF4444',
   },
-  footer: {
-    alignItems: 'center',
-    padding: 30,
-  },
-  version: {
+  versionText: {
+    textAlign: 'center',
     color: '#475569',
     fontSize: 12,
+    marginTop: 20,
+    marginBottom: 40,
   },
 });
