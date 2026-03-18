@@ -29,8 +29,26 @@ JWT_ALGORITHM = 'HS256'
 # Create the main app
 app = FastAPI(title="Field Service CRM API")
 
+# Serve static files for downloads
+from starlette.responses import FileResponse
+
+@app.get("/download/{filename}")
+async def download_file(filename: str):
+    file_path = Path(__file__).parent / "static" / filename
+    if file_path.exists():
+        return FileResponse(file_path, filename=filename, media_type="application/zip")
+    raise HTTPException(status_code=404, detail="File not found")
+
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
+
+# Serve static file download
+@api_router.get("/download/{filename}")
+async def download_file(filename: str):
+    file_path = Path(__file__).parent / "static" / filename
+    if file_path.exists():
+        return FileResponse(file_path, filename=filename, media_type="application/zip")
+    raise HTTPException(status_code=404, detail="File not found")
 
 security = HTTPBearer()
 
