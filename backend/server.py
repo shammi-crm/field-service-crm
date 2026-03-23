@@ -215,6 +215,7 @@ async def login(credentials: UserLogin):
     
     token = create_token(user["id"], user["role"])
     return {
+        "token": token,
         "access_token": token,
         "token_type": "bearer",
         "user": {
@@ -222,7 +223,12 @@ async def login(credentials: UserLogin):
             "username": user["username"],
             "email": user["email"],
             "full_name": user["full_name"],
-            "role": user["role"]
+            "name": user.get("full_name", ""),
+            "first_name": user.get("first_name", ""),
+            "last_name": user.get("last_name", ""),
+            "role": user["role"],
+            "phone": user.get("phone", ""),
+            "is_active": user.get("is_active", True),
         }
     }
 
@@ -233,7 +239,12 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "username": current_user["username"],
         "email": current_user["email"],
         "full_name": current_user["full_name"],
-        "role": current_user["role"]
+        "name": current_user.get("full_name", ""),
+        "first_name": current_user.get("first_name", ""),
+        "last_name": current_user.get("last_name", ""),
+        "role": current_user["role"],
+        "phone": current_user.get("phone", ""),
+        "is_active": current_user.get("is_active", True),
     }
 
 # ==================== USER ENDPOINTS ====================
@@ -686,39 +697,291 @@ async def get_overview(current_user: dict = Depends(get_current_user)):
 
 @api_router.get("/time-tracking/active-shift")
 async def get_active_shift(current_user: dict = Depends(get_current_user)):
-    return {"active_shift": None}
+    shift = await db.shifts.find_one({"user_id": current_user["id"], "status": "active"})
+    if shift:
+        shift["_id"] = str(shift["_id"])
+    return {"active_shift": shift}
+
+@api_router.post("/time-tracking/clock-in")
+async def clock_in(data: dict = None, current_user: dict = Depends(get_current_user)):
+    location = data.get("location", {}) if data else {}
+    shift = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "user_name": current_user.get("full_name", ""),
+        "status": "active",
+        "clock_in": datetime.utcnow().isoformat(),
+        "clock_out": None,
+        "location_in": location,
+        "location_out": None,
+        "created_at": datetime.utcnow(),
+    }
+    await db.shifts.insert_one(shift)
+    return shift
+
+@api_router.post("/time-tracking/clock-out")
+async def clock_out(data: dict = None, current_user: dict = Depends(get_current_user)):
+    location = data.get("location", {}) if data else {}
+    shift = await db.shifts.find_one({"user_id": current_user["id"], "status": "active"})
+    if not shift:
+        raise HTTPException(status_code=404, detail="No active shift found")
+    await db.shifts.update_one(
+        {"id": shift["id"]},
+        {"$set": {"status": "completed", "clock_out": datetime.utcnow().isoformat(), "location_out": location}}
+    )
+    return {"message": "Clocked out successfully"}
+
+@api_router.get("/time-tracking/my-shifts")
+async def get_my_shifts(current_user: dict = Depends(get_current_user)):
+    shifts = await db.shifts.find({"user_id": current_user["id"]}).sort("created_at", -1).to_list(50)
+    for s in shifts:
+        s["_id"] = str(s["_id"])
+    return shifts
+
+@api_router.get("/time-tracking/status")
+async def get_time_tracking_status(current_user: dict = Depends(get_current_user)):
+    shift = await db.shifts.find_one({"user_id": current_user["id"], "status": "active"})
+    return {"active_shift": shift, "is_clocked_in": shift is not None}
+
+@api_router.get("/time-tracking/all-shifts")
+async def get_all_shifts(approval_status: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    query = {}
+    if approval_status:
+        query["approval_status"] = approval_status
+    shifts = await db.shifts.find(query).sort("created_at", -1).to_list(100)
+    for s in shifts:
+        s["_id"] = str(s["_id"])
+    return shifts
 
 @api_router.get("/daily-revenue/my-entries")
 async def get_my_entries(current_user: dict = Depends(get_current_user)):
-    return []
+    entries = await db.revenue_entries.find({"user_id": current_user["id"]}).sort("created_at", -1).to_list(50)
+    for e in entries:
+        e["_id"] = str(e["_id"])
+    return entries
+
+@api_router.post("/daily-revenue")
+async def create_revenue_entry(data: dict, current_user: dict = Depends(get_current_user)):
+    entry = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "user_name": current_user.get("full_name", ""),
+        "status": "draft",
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow(),
+        **data,
+    }
+    await db.revenue_entries.insert_one(entry)
+    return entry
+
+@api_router.get("/daily-revenue/{entry_id}")
+async def get_revenue_entry(entry_id: str, current_user: dict = Depends(get_current_user)):
+    entry = await db.revenue_entries.find_one({"id": entry_id})
+    if not entry:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    entry["_id"] = str(entry["_id"])
+    return entry
+
+@api_router.patch("/daily-revenue/{entry_id}")
+async def update_revenue_entry(entry_id: str, data: dict, current_user: dict = Depends(get_current_user)):
+    data["updated_at"] = datetime.utcnow()
+    await db.revenue_entries.update_one({"id": entry_id}, {"$set": data})
+    return {"message": "Updated"}
+
+@api_router.post("/daily-revenue/{entry_id}/submit")
+async def submit_revenue_entry(entry_id: str, current_user: dict = Depends(get_current_user)):
+    await db.revenue_entries.update_one({"id": entry_id}, {"$set": {"status": "submitted"}})
+    return {"message": "Submitted"}
+
+@api_router.post("/daily-revenue/{entry_id}/heartbeat")
+async def revenue_heartbeat(entry_id: str, current_user: dict = Depends(get_current_user)):
+    return {"status": "ok"}
+
+@api_router.get("/daily-revenue/{entry_id}/presence")
+async def revenue_presence(entry_id: str, current_user: dict = Depends(get_current_user)):
+    return {"users": []}
+
+@api_router.get("/daily-revenue/all-entries")
+async def get_all_revenue_entries(status: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    query = {}
+    if status:
+        query["status"] = status
+    entries = await db.revenue_entries.find(query).sort("created_at", -1).to_list(100)
+    for e in entries:
+        e["_id"] = str(e["_id"])
+    return entries
+
+@api_router.post("/daily-revenue/{entry_id}/approve")
+async def approve_revenue_entry(entry_id: str, current_user: dict = Depends(get_current_user)):
+    await db.revenue_entries.update_one({"id": entry_id}, {"$set": {"status": "approved"}})
+    return {"message": "Approved"}
+
+@api_router.post("/daily-revenue/{entry_id}/reject")
+async def reject_revenue_entry(entry_id: str, current_user: dict = Depends(get_current_user)):
+    await db.revenue_entries.update_one({"id": entry_id}, {"$set": {"status": "rejected"}})
+    return {"message": "Rejected"}
 
 @api_router.get("/schedules/my-schedule")
-async def get_my_schedule(current_user: dict = Depends(get_current_user)):
-    return {"shifts": []}
+async def get_my_schedule(date: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    return {"shifts": [], "date": date or datetime.utcnow().strftime("%Y-%m-%d")}
+
+@api_router.get("/schedule/today")
+async def get_schedule_today(current_user: dict = Depends(get_current_user)):
+    return {"shifts": [], "date": datetime.utcnow().strftime("%Y-%m-%d")}
 
 @api_router.get("/tips/my-tips-dashboard")
-async def get_tips_dashboard(current_user: dict = Depends(get_current_user)):
-    return {"total_tips": 0, "weekly_tips": 0}
+async def get_tips_dashboard(start_date: Optional[str] = None, end_date: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    return {"total_tips": 0, "weekly_tips": 0, "daily_tips": [], "monthly_total": 0}
+
+@api_router.get("/tips/weekly-report")
+async def get_tips_weekly_report(current_user: dict = Depends(get_current_user)):
+    return {"weekly_total": 0, "daily_breakdown": [], "tip_count": 0}
+
+@api_router.get("/tips")
+async def get_tips(current_user: dict = Depends(get_current_user)):
+    return {"total_tips": 0, "tips": []}
 
 @api_router.get("/availability/my")
 async def get_my_availability(current_user: dict = Depends(get_current_user)):
     return {"availability": []}
 
+@api_router.put("/availability/my")
+async def update_my_availability(data: dict, current_user: dict = Depends(get_current_user)):
+    return {"message": "Availability updated", "availability": data}
+
 @api_router.get("/time-off/my")
 async def get_my_time_off(current_user: dict = Depends(get_current_user)):
-    return {"requests": []}
+    requests = await db.time_off.find({"user_id": current_user["id"]}).sort("created_at", -1).to_list(50)
+    for r in requests:
+        r["_id"] = str(r["_id"])
+    return {"requests": requests}
 
 @api_router.post("/time-off/request")
-async def request_time_off(current_user: dict = Depends(get_current_user)):
-    return {"message": "Request submitted"}
+async def request_time_off(data: dict = None, current_user: dict = Depends(get_current_user)):
+    request_data = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "status": "pending",
+        "created_at": datetime.utcnow(),
+        **(data or {}),
+    }
+    await db.time_off.insert_one(request_data)
+    return {"message": "Request submitted", "request": request_data}
 
 @api_router.get("/chat/rooms")
 async def get_chat_rooms(current_user: dict = Depends(get_current_user)):
     return []
 
+@api_router.get("/chat/rooms/{room_id}/messages")
+async def get_chat_messages(room_id: str, current_user: dict = Depends(get_current_user)):
+    return []
+
+@api_router.post("/chat/rooms/{room_id}/messages")
+async def send_chat_message(room_id: str, data: dict, current_user: dict = Depends(get_current_user)):
+    return {"message": "Message sent", "id": str(uuid.uuid4())}
+
 @api_router.get("/training/modules")
 async def get_training_modules(current_user: dict = Depends(get_current_user)):
     return []
+
+@api_router.get("/training/modules/{module_id}")
+async def get_training_module(module_id: str, current_user: dict = Depends(get_current_user)):
+    return {"id": module_id, "title": "Module", "content": [], "progress": 0}
+
+@api_router.post("/training/modules/{module_id}/progress")
+async def track_training_progress(module_id: str, data: dict, current_user: dict = Depends(get_current_user)):
+    return {"message": "Progress updated"}
+
+@api_router.post("/training/modules/{module_id}/quiz/submit")
+async def submit_quiz(module_id: str, data: dict, current_user: dict = Depends(get_current_user)):
+    return {"message": "Quiz submitted", "score": 0}
+
+@api_router.get("/users")
+async def get_all_users(current_user: dict = Depends(get_current_user)):
+    users = await db.users.find({}, {"password": 0}).to_list(100)
+    for u in users:
+        u["_id"] = str(u["_id"])
+    return users
+
+@api_router.get("/users/me")
+async def get_user_me(current_user: dict = Depends(get_current_user)):
+    user = {k: v for k, v in current_user.items() if k not in ["password", "_id"]}
+    return user
+
+@api_router.patch("/users/profile")
+async def update_profile(data: dict, current_user: dict = Depends(get_current_user)):
+    allowed_fields = ["full_name", "first_name", "last_name", "phone", "avatar"]
+    update_data = {k: v for k, v in data.items() if k in allowed_fields}
+    if update_data:
+        await db.users.update_one({"id": current_user["id"]}, {"$set": update_data})
+    return {"message": "Profile updated"}
+
+@api_router.post("/users/change-password")
+async def change_password(data: dict, current_user: dict = Depends(get_current_user)):
+    old_password = data.get("old_password", "")
+    new_password = data.get("new_password", "")
+    if not verify_password(old_password, current_user["password"]):
+        raise HTTPException(status_code=400, detail="Invalid current password")
+    hashed = hash_password(new_password)
+    await db.users.update_one({"id": current_user["id"]}, {"$set": {"password": hashed}})
+    return {"message": "Password changed"}
+
+@api_router.get("/users/settings/notifications")
+async def get_notification_settings(current_user: dict = Depends(get_current_user)):
+    return {"push_enabled": True, "email_enabled": True, "sms_enabled": False}
+
+@api_router.get("/trucks")
+async def get_trucks(current_user: dict = Depends(get_current_user)):
+    trucks = await db.trucks.find({}).to_list(50)
+    for t in trucks:
+        t["_id"] = str(t["_id"])
+    return trucks
+
+@api_router.get("/geofences")
+async def get_geofences(current_user: dict = Depends(get_current_user)):
+    return []
+
+@api_router.post("/geofences/check-location")
+async def check_geofence_location(data: dict, current_user: dict = Depends(get_current_user)):
+    return {"inside_geofence": True, "geofence_name": "Service Area"}
+
+@api_router.get("/service-areas")
+async def get_service_areas(current_user: dict = Depends(get_current_user)):
+    return []
+
+@api_router.get("/live-tracking/employees")
+async def get_live_tracking_employees(current_user: dict = Depends(get_current_user)):
+    return []
+
+@api_router.post("/live-tracking/location")
+async def send_live_location(data: dict, current_user: dict = Depends(get_current_user)):
+    return {"status": "ok"}
+
+@api_router.post("/live-tracking/batch-locations")
+async def batch_live_locations(data: dict, current_user: dict = Depends(get_current_user)):
+    return {"status": "ok"}
+
+@api_router.post("/offline/sync")
+async def offline_sync(data: dict, current_user: dict = Depends(get_current_user)):
+    return {"synced": True, "timestamp": datetime.utcnow().isoformat()}
+
+@api_router.get("/offline/data-bundle")
+async def get_offline_data_bundle(current_user: dict = Depends(get_current_user)):
+    return {
+        "revenue_entries": [],
+        "tasks": [],
+        "schedule": [],
+        "trucks": [],
+        "users": [],
+        "timestamp": datetime.utcnow().isoformat(),
+    }
+
+@api_router.get("/revenue")
+async def get_revenue(current_user: dict = Depends(get_current_user)):
+    entries = await db.revenue_entries.find({"user_id": current_user["id"]}).sort("created_at", -1).to_list(50)
+    for e in entries:
+        e["_id"] = str(e["_id"])
+    return entries
 
 # ==================== HEALTH CHECK ====================
 
@@ -749,6 +1012,28 @@ async def startup_db_client():
     await db.tasks.create_index("assigned_to")
     await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
     logger.info("Database indexes created")
+
+    # Create default admin user if no users exist
+    user_count = await db.users.count_documents({})
+    if user_count == 0:
+        default_admin = {
+            "id": str(uuid.uuid4()),
+            "username": "admin",
+            "email": "admin@serviceflow.com",
+            "password": hash_password("admin123"),
+            "full_name": "Admin User",
+            "first_name": "Admin",
+            "last_name": "User",
+            "role": "admin",
+            "is_active": True,
+            "phone": "",
+            "avatar": "",
+            "service_area_ids": [],
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow(),
+        }
+        await db.users.insert_one(default_admin)
+        logger.info("Default admin user created: admin / admin123")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
