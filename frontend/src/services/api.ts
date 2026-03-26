@@ -1,7 +1,16 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
+import { Platform } from 'react-native';
 import { storage } from '../utils/storage';
 
-const API_BASE_URL = 'https://fieldservice-mgmt.emergent.host/api';
+// Production backend (permanent URL for native apps)
+const PRODUCTION_API = 'https://fieldservice-mgmt.emergent.host/api';
+// Development backend (for web preview - proxied through local)
+const DEV_API = process.env.EXPO_PUBLIC_BACKEND_URL 
+  ? `${process.env.EXPO_PUBLIC_BACKEND_URL}/api` 
+  : PRODUCTION_API;
+
+// Native apps always use production, web uses dev for CORS compatibility
+const API_BASE_URL = Platform.OS === 'web' ? DEV_API : PRODUCTION_API;
 
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -73,7 +82,7 @@ export const trucksAPI = {
 // Users APIs
 export const usersAPI = {
   getAllForSelection: () => api.get('/users/all-for-selection'),
-  getEmployees: () => api.get('/users/employees'),
+  getEmployees: () => api.get('/users/all-for-selection'),
   updateProfile: (data: any) => api.patch('/users/profile', data),
   changePassword: (data: any) => api.post('/users/change-password', data),
   getNotificationSettings: () => api.get('/users/settings/notifications'),
